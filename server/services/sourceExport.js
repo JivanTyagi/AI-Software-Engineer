@@ -81,7 +81,8 @@ export async function withSourceCopy(id, useCopy) {
     if (depth > 32) throw new ExportError("Project folders are too deeply nested.", 413);
     for (const entry of await readdir(path.join(folder, dir), { withFileTypes: true })) {
       const name = entry.name;
-      if ((name.startsWith(".") && !safeDotfiles.has(name)) || skip.has(name.toLowerCase()) ||
+      if ((dir === "" && name === "DEVSTUDIO-SETUP.md") ||
+          (name.startsWith(".") && !safeDotfiles.has(name)) || skip.has(name.toLowerCase()) ||
           privateName.test(name) || entry.isSymbolicLink()) continue;
       const relative = path.join(dir, name);
       if (entry.isDirectory()) {

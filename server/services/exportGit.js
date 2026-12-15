@@ -21,7 +21,9 @@ export async function git(cwd, args, options = {}) {
 export async function sourceTree(id, action) {
   return withSourceCopy(id, async dir => {
     await git(dir, ["init", "--quiet", "--initial-branch=main"]);
-    await git(dir, ["add", "--force", "--all", "--", "."]);
+    // Respect the project's own ignore rules, independent of global developer ignores.
+    await git(dir, ["-c", "core.excludesFile=/dev/null", "add", "--all", "--", "."]);
+    await git(dir, ["add", "--force", "--", ".gitignore", "DEVSTUDIO-SETUP.md"]);
     return action(dir);
   });
 }

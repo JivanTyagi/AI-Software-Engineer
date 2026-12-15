@@ -4,6 +4,9 @@ import { mkdtemp, mkdir, writeFile, readFile, readdir, rm, symlink } from "node:
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { listSources, withSourceCopy } from "../server/services/sourceExport.js";
+import { execFileSync } from "node:child_process";
+import { git, sourceTree, sourceZip } from "../server/services/exportGit.js";
+import { githubTarget, pushInitialCommit } from "../server/services/publishSource.js";
 
 const id = "sandbox-1234567890123";
 
@@ -47,9 +50,6 @@ test("embedded credentials block export", async t => {
   await assert.rejects(withSourceCopy(id, () => {}), /Possible credential/);
 });
 
-import { execFileSync } from "node:child_process";
-import { sourceZip } from "../server/services/exportGit.js";
-
 test("ZIP contains uncommitted source, Compose and a fresh setup guide", async t => {
   const dir = await fixture(t);
   await writeFile(path.join(dir, "backend/index.js"), "export default 42;");
@@ -62,9 +62,6 @@ test("ZIP contains uncommitted source, Compose and a fresh setup guide", async t
   assert.match(names, /DEVSTUDIO-SETUP.md/);
   assert.doesNotMatch(names, /\.env|node_modules|\.git\/|private.pem/);
 });
-
-import { githubTarget, pushInitialCommit } from "../server/services/publishSource.js";
-import { git, sourceTree } from "../server/services/exportGit.js";
 
 test("publish only accepts GitHub owner/repository or HTTPS URLs", () => {
   for (const input of ["demo/task-app", "https://github.com/demo/task-app.git"]) {
@@ -93,4 +90,28 @@ test("publish creates a single clean main commit and rejects a populated destina
   assert.doesNotMatch(files, /\.env|node_modules|\.github|private.pem/);
   await assert.rejects(push(), error => error.status === 409);
   assert.equal((await git(remote, ["rev-parse", "main"])).trim(), commit);
+});
+
+test("ZIP and publishing honor custom ignore rules and retain migration scripts", async t => {
+  const dir = await fixture(t);
+  await writeFile(path.join(dir, ".gitignore"), "local-settings.json\n");
+  await writeFile(path.join(dir, "local-settings.json"), "{}");
+  await writeFile(path.join(dir, "backend/migration.sql"), "SELECT 1;");
+  await writeFile(path.join(dir, "DEVSTUDIO-SETUP.md"), "Prior snapshot");
+  const staged = await sourceTree(id, cwd => git(cwd, ["ls-files"]));
+  assert.doesNotMatch(staged, /local-settings/);
+  assert.match(staged, /backend\/migration.sql/);
+  assert.match(staged, /DEVSTUDIO-SETUP.md/);
+  assert.equal(await readFile(path.join(dir, "DEVSTUDIO-SETUP.md"), "utf8"), "Prior snapshot");
+});
+
+test("copy is removed on failure and the original workspace stays intact", async t => {
+  const dir = await fixture(t);
+  let temporary;
+  await assert.rejects(withSourceCopy(id, async cwd => {
+    temporary = cwd;
+    throw new Error("Aborted");
+  }), /Aborted/);
+  await assert.rejects(readdir(temporary), { code: "ENOENT" });
+  assert.equal(await readFile(path.join(dir, ".git/config"), "utf8"), "{}");
 });

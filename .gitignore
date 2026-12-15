@@ -1,0 +1,23 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+sandboxes/
+*.log
+coverage/
+.DS_Store
+
+# Local credentials and developer settings
+*.pem
+*.key
+*.p12
+.npmrc
+.vscode/
+.idea/
+
+# Local archives and caches
+*.tar.gz
+*.zip
+.cache/
+.vite/

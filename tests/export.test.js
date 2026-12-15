@@ -62,3 +62,35 @@ test("ZIP contains uncommitted source, Compose and a fresh setup guide", async t
   assert.match(names, /DEVSTUDIO-SETUP.md/);
   assert.doesNotMatch(names, /\.env|node_modules|\.git\/|private.pem/);
 });
+
+import { githubTarget, pushInitialCommit } from "../server/services/publishSource.js";
+import { git, sourceTree } from "../server/services/exportGit.js";
+
+test("publish only accepts GitHub owner/repository or HTTPS URLs", () => {
+  for (const input of ["demo/task-app", "https://github.com/demo/task-app.git"]) {
+    assert.equal(githubTarget(input), "https://github.com/demo/task-app");
+  }
+  for (const input of ["", null, "../dir", "user/..", "https://github.com.evil/user/app",
+    "https://token@github.com/user/app", "git@github.com:user/app", "demo/repo --force", "demo/repo?x"]) {
+    assert.throws(() => githubTarget(input), /Enter owner/);
+  }
+});
+
+test("publish creates a single clean main commit and rejects a populated destination", async t => {
+  const dir = await fixture(t);
+  const remote = path.join(process.env.SANDBOX_DIR, "remote.git");
+  await git(dir, ["init", "--bare", remote]);
+  const push = () => sourceTree(id, async staging => {
+    await git(staging, ["config", "user.name", "Test"]);
+    await git(staging, ["config", "user.email", "test@example.invalid"]);
+    return pushInitialCommit(staging, remote);
+  });
+  const commit = await push();
+  assert.equal((await git(remote, ["rev-parse", "main"])).trim(), commit);
+  assert.equal((await git(remote, ["rev-list", "--count", "main"])).trim(), "1");
+  const files = await git(remote, ["ls-tree", "-r", "--name-only", "main"]);
+  assert.match(files, /init.sql/);
+  assert.doesNotMatch(files, /\.env|node_modules|\.github|private.pem/);
+  await assert.rejects(push(), error => error.status === 409);
+  assert.equal((await git(remote, ["rev-parse", "main"])).trim(), commit);
+});

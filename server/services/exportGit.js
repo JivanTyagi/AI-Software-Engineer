@@ -5,9 +5,14 @@ import { withSourceCopy } from "./sourceExport.js";
 const run = promisify(execFile);
 
 export async function git(cwd, args, options = {}) {
+  const env = { ...process.env, GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "never" };
+  for (const key of ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY",
+    "GIT_COMMON_DIR", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GEMINI_API_KEY", "REDIS_URL"]) {
+    delete env[key];
+  }
   const { stdout } = await run("git", ["-c", "core.hooksPath=/dev/null", ...args], {
     cwd, timeout: 60000,
-    env: { ...process.env, GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "never" },
+    env,
     ...options,
   });
   return stdout;

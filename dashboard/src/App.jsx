@@ -1,3 +1,4 @@
+import ProjectExport from "./components/ProjectExport";
 import { useState, useCallback, useEffect } from "react";
 import useProjectStore from "./store/projectStore";
 import useWebSocket from "./hooks/useWebSocket";
@@ -150,6 +151,7 @@ export default function App() {
                     <span className="input-shortcut">⌘ / Ctrl + Enter</span>
                   </div>
                 </div>
+                <ProjectExport />
                 <div className="templates">
                   <span className="templates-label">TEMPLATES</span>
                   {[

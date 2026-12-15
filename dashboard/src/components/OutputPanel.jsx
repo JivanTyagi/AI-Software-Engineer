@@ -1,3 +1,4 @@
+import ProjectExport from "./ProjectExport";
 import { useEffect, useState } from "react";
 import useProjectStore from "../store/projectStore";
 
@@ -183,6 +184,7 @@ function FinalView({ finalState }) {
           Open local app
         </a>
       )}
+      {finalState.sandboxId && <ProjectExport sandboxId={finalState.sandboxId} />}
       {finalState.deploymentConfig?.instructions?.map(line => (
         <p key={line} className="list-item">{line.replace("<sandbox-id>", finalState.sandboxId)}</p>
       ))}

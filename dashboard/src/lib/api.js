@@ -57,3 +57,24 @@ export async function readFile(projectId, filePath) {
 export async function healthCheck() {
   return request("/health");
 }
+
+export const listExports = () => request("/exports");
+
+export async function downloadSource(id) {
+  const response = await fetch(`${BASE_URL}/exports/${encodeURIComponent(id)}/source.zip`);
+  if (!response.ok) throw new Error((await response.json()).error || "Could not download source.");
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = id + ".zip";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
+export function publishSource(id, repository) {
+  return request(`/exports/${encodeURIComponent(id)}/github`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-DevStudio-Action": "publish" },
+    body: JSON.stringify({ repository }),
+  });
+}

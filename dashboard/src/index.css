@@ -1107,3 +1107,37 @@ body {
   .tab-btn { flex-shrink: 0; }
   .input-block textarea, .answer-block textarea { font-size: 16px; }
 }
+
+.source-export {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 18px;
+  margin-top: 16px;
+  border: 1px solid var(--border-1);
+  background: var(--bg-1);
+  border-radius: var(--r-lg);
+  color: var(--text-1);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.export-heading, .export-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.export-heading { justify-content: space-between; font: 11px var(--mono); }
+.export-heading .input-label { margin: 0; color: var(--accent); }
+.source-export form { display: grid; gap: 10px; border-top: 1px solid var(--border-1); padding-top: 14px; }
+.source-export input, .source-export select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 10px;
+  font: 12px var(--mono);
+  color: var(--text-0);
+  background: var(--bg-0);
+  border: 1px solid var(--border-1);
+  border-radius: var(--r);
+}
+.source-export input { margin-top: 6px; }
+.export-actions .btn { padding: 9px 11px; text-decoration: none; line-height: 1.4; }
+.source-export p a { color: var(--accent); }
+.source-export [role="alert"] { color: var(--err); }
+.source-export > * { min-width: 0; }

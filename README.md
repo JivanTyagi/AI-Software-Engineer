@@ -2,11 +2,11 @@
 
 DevStudio turns a project brief into a full-stack web app you can run locally. A LangGraph workflow coordinates Gemini agents that plan the app, write code, review changes and test the result in Docker. The React dashboard lets you answer questions, follow each task and open the generated application.
 
-**Maintained by Jivan Tyagi** · [Quick start](#quick-start) · [Workflow](#workflow) · [Configuration](#configuration) · [Tests](#tests)
+**Maintained by Jivan Tyagi** · [Quick start](#quick-start) · [Export](#export-a-generated-app) · [Workflow](#workflow) · [Configuration](#configuration) · [Tests](#tests)
 
 ## Quick start
 
-Install Node.js 22.12 or newer, npm, Git, curl and Docker with Compose. Start Docker and get a [Gemini API key](https://aistudio.google.com/apikey).
+Install Node.js 22.12 or newer, npm, Git 2.28 or newer, unzip, curl and Docker with Compose. Start Docker and get a [Gemini API key](https://aistudio.google.com/apikey).
 
 From the repository root, install both packages and create a local configuration file.
 
@@ -29,6 +29,31 @@ Select **Launch**, answer any clarification questions and follow the build in th
 
 > [!IMPORTANT]
 > Launching a project sends your brief and relevant generated code to Gemini. Requests may incur charges. Keep credentials and private data out of prompts. The dashboard checks that a key is configured. Model access and quota are checked when a request runs.
+
+## Export a generated app
+
+Open **Result** after a run or choose an existing sandbox under **Saved Projects** on the home screen. Saved Projects reads local folders independently of Redis. A project appears once both package manifests exist. Wait for generation to finish before exporting a complete application.
+
+| Action | What happens |
+| --- | --- |
+| **Download ZIP** | Saves the current files in a folder named after the sandbox. Extract the archive and follow `DEVSTUDIO-SETUP.md` to create a fresh local signing secret. |
+| **Open in VS Code** | Requests that the local VS Code installation open the original sandbox folder. Edits affect those files directly. If your browser cannot open the link, extract the ZIP and use **File → Open Folder** in your editor. |
+| **GitHub** | Publishes a clean snapshot as one initial commit on `main`. The sandbox’s local Git history and remotes stay unchanged. |
+
+### Publish to GitHub
+
+1. Download and review the ZIP. Remove any private data from the sandbox before publishing. The server reads the files again when you push.
+2. [Create an empty GitHub repository](https://github.com/new) in your account. Leave the README, license and gitignore options unchecked. Choose private visibility for unpublished work.
+3. Configure your Git name, email and HTTPS credentials on the machine running DevStudio. Git must already be able to authenticate without a terminal prompt.
+4. Select **GitHub**, enter `owner/repository` or its GitHub HTTPS URL, and click **Push to GitHub**. Open the returned link to verify the commit. Never paste a token into the repository field.
+
+Publishing rejects repositories with existing refs. For subsequent changes, clone that repository, copy in your updated source and commit normally.
+
+### Snapshot contents
+
+Both ZIP and GitHub use the same filtered copy. It includes the frontend, backend, lockfiles, Docker configuration and available schema or migration files such as `init.sql`. Database volumes and live records are separate. A fresh database starts from the included setup files.
+
+The exporter excludes environment files, Git history, hidden settings, dependency directories, build artifacts, uploads, common credential files and symbolic links. It respects project ignore rules and checks for a limited set of embedded credentials. Always review the contents for other secrets, personal data and licensing obligations. The limit is 5,000 files and 50 MiB per export.
 
 ## Workflow
 
@@ -98,7 +123,7 @@ A checkpoint requires the existing sandbox files. It cannot recover a deleted di
 
 | Command | What it checks | Requirements |
 | --- | --- | --- |
-| `npm test` | Graph routing, blueprint validation, imports, quota handling, cancellation and checkpoint recovery | Local dependencies only |
+| `npm test` | Graph routing, blueprint validation, imports, quota handling, cancellation, checkpoint recovery, ZIP contents and Git publishing to a temporary local repository | Local dependencies only |
 | `npm run build` | Production dashboard build | Local dependencies only |
 | `npm run test:sandbox` | Container setup, file operations, Git snapshots and rollback | Docker |
 | `npm run test:deployment` | Temporary app, frontend proxy, API and database query with simulated Gemini responses | Docker and free ports 15000 and 15173 |

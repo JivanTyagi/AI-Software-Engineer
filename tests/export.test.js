@@ -1,0 +1,48 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, mkdir, writeFile, readFile, readdir, rm, symlink } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { listSources, withSourceCopy } from "../server/services/sourceExport.js";
+
+const id = "sandbox-1234567890123";
+
+async function fixture(t) {
+  const root = await mkdtemp(path.join(tmpdir(), "export test "));
+  process.env.SANDBOX_DIR = root;
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const dir = path.join(root, id);
+  for (const name of ["frontend/package.json", "backend/package.json", "init.sql", "docker-compose.yml",
+    ".git/config", ".github/workflows/run.yml", "frontend/node_modules/lib/index.js", "backend/.env",
+    ".env.local", "backend/.dockerignore", "private.pem", "db.sqlite", "frontend/dist/app.js"]) {
+    const dest = path.join(dir, name);
+    await mkdir(path.dirname(dest), { recursive: true });
+    await writeFile(dest, "{}");
+  }
+  return dir;
+}
+
+test("source copy includes the app and schema without credentials, history, CI or dependencies", async t => {
+  const dir = await fixture(t);
+  await symlink(path.join(dir, "backend/.env"), path.join(dir, "linked.js"));
+  await symlink(dir, path.join(process.env.SANDBOX_DIR, "sandbox-1234567890124"));
+  const projects = await listSources();
+  assert.deepEqual(projects.map(p => p.id), [id]);
+  assert.match(projects[0].editor, /^vscode:\/\/file\/.*export%20test/);
+  await assert.rejects(withSourceCopy("../" + id, () => {}), /not found/);
+  let staged;
+  await withSourceCopy(id, async folder => {
+    staged = folder;
+    const names = await readdir(folder, { recursive: true });
+    assert.deepEqual(names.sort(), [".gitignore", "DEVSTUDIO-SETUP.md", "backend", "backend/.dockerignore",
+      "backend/package.json", "docker-compose.yml", "frontend", "frontend/package.json", "init.sql"].sort());
+  });
+  await assert.rejects(readdir(staged), { code: "ENOENT" });
+  assert.equal(await readFile(path.join(dir, "backend/.env"), "utf8"), "{}");
+});
+
+test("embedded credentials block export", async t => {
+  const dir = await fixture(t);
+  await writeFile(path.join(dir, "config.js"), "github_pat_" + "x".repeat(45));
+  await assert.rejects(withSourceCopy(id, () => {}), /Possible credential/);
+});

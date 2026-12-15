@@ -7,6 +7,7 @@ import { WebSocketServer } from "ws";
 import { initGemini } from "../src/utils/gemini.js";
 import { dockerReady } from "../src/utils/sandboxManager.js";
 import projectRoutes from "./routes/projects.js";
+import exportRoutes from "./routes/exports.js";
 import { initWebSocket } from "./ws/handler.js";
 
 const port = Number(process.env.SERVER_PORT || 3000);
@@ -33,6 +34,7 @@ app.get("/api/health", (req, res) => {
   res.json({ status: "ok", gemini: !!process.env.GEMINI_API_KEY, docker: dockerReady() });
 });
 app.use("/api/projects", projectRoutes);
+app.use("/api/exports", exportRoutes);
 app.use("/api", (req, res) => res.status(404).json({ error: "Unknown API route" }));
 app.use(express.static(fileURLToPath(new URL("../dashboard/dist/", import.meta.url))));
 app.use((err, req, res, next) => {

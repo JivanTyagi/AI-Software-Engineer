@@ -46,3 +46,19 @@ test("embedded credentials block export", async t => {
   await writeFile(path.join(dir, "config.js"), "github_pat_" + "x".repeat(45));
   await assert.rejects(withSourceCopy(id, () => {}), /Possible credential/);
 });
+
+import { execFileSync } from "node:child_process";
+import { sourceZip } from "../server/services/exportGit.js";
+
+test("ZIP contains uncommitted source, Compose and a fresh setup guide", async t => {
+  const dir = await fixture(t);
+  await writeFile(path.join(dir, "backend/index.js"), "export default 42;");
+  const zip = await sourceZip(id);
+  const target = path.join(process.env.SANDBOX_DIR, "source.zip");
+  await writeFile(target, zip);
+  const names = execFileSync("unzip", ["-Z1", target], { encoding: "utf8" });
+  assert.match(names, /backend\/index.js/);
+  assert.match(names, /docker-compose.yml/);
+  assert.match(names, /DEVSTUDIO-SETUP.md/);
+  assert.doesNotMatch(names, /\.env|node_modules|\.git\/|private.pem/);
+});
